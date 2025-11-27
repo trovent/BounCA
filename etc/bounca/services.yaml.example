@@ -19,6 +19,9 @@ django:
     # - my_ca.my_domain.tld
     - localhost
     - 127.0.0.1
+    # For LAN access in development, add your VM's IP or hostname
+    # - 192.168.1.100
+    # - dev-vm.local
 
 mail:
   host: localhost
