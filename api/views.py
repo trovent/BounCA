@@ -11,7 +11,9 @@ from django.http import Http404, HttpResponse
 from django.urls import NoReverseMatch, URLResolver
 from django.utils.http import http_date
 from django_property_filter import PropertyBooleanFilter, PropertyFilterSet
-from rest_framework import permissions, status
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view, inline_serializer
+from rest_framework import permissions, serializers, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListCreateAPIView, RetrieveDestroyAPIView, UpdateAPIView
 from rest_framework.pagination import PageNumberPagination
@@ -65,6 +67,52 @@ class NotFoundView(APIView):
         raise Http404("Not found")
 
 
+@extend_schema_view(
+    get=extend_schema(
+        summary="List certificates",
+        description="Retrieve all certificates for the authenticated user. "
+        "Supports filtering by type/parent, searching, property filters (revoked/expired), and pagination.",
+        parameters=[
+            OpenApiParameter(
+                name="type",
+                type=int,
+                description="Filter by certificate type (1=ROOT, 2=INTERMEDIATE, 3=SERVER, 4=CLIENT, 5=CODE_SIGNING, 6=OCSP)",
+            ),
+            OpenApiParameter(
+                name="parent",
+                type=int,
+                description="Filter by parent certificate ID",
+            ),
+            OpenApiParameter(
+                name="revoked",
+                type=bool,
+                description="Filter by revocation status",
+            ),
+            OpenApiParameter(
+                name="expired",
+                type=bool,
+                description="Filter by expiration status",
+            ),
+            OpenApiParameter(
+                name="search",
+                type=str,
+                description="Search in name, common name, email, serial, fingerprint",
+            ),
+            OpenApiParameter(
+                name="ordering",
+                type=str,
+                description="Order by field (prefix with - for descending). Examples: -id, name, expires_at",
+            ),
+        ],
+        tags=["certificates"],
+    ),
+    post=extend_schema(
+        summary="Create certificate",
+        description="Create a new certificate (root, intermediate, or end-entity). "
+        "Passphrases are write-only and used for key protection.",
+        tags=["certificates"],
+    ),
+)
 class CertificateListView(TrapDjangoValidationErrorCreateMixin, ListCreateAPIView):
     model = Certificate
     serializer_class = CertificateSerializer
@@ -85,6 +133,21 @@ class CertificateListView(TrapDjangoValidationErrorCreateMixin, ListCreateAPIVie
         return Certificate.objects.filter(owner=user)
 
 
+@extend_schema_view(
+    get=extend_schema(
+        summary="Get certificate",
+        description="Retrieve detailed information about a specific certificate.",
+        tags=["certificates"],
+    ),
+    delete=extend_schema(
+        summary="Revoke certificate",
+        description="Revoke a certificate. Requires the issuer's passphrase for verification. "
+        "Revoked certificates are not deleted but marked as revoked.",
+        request=CertificateRevokeSerializer,
+        responses={204: None},
+        tags=["certificates"],
+    ),
+)
 class CertificateInstanceView(RetrieveDestroyAPIView):
     model = Certificate
     serializer_class = CertificateSerializer
@@ -106,6 +169,14 @@ class CertificateInstanceView(RetrieveDestroyAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(
+    summary="Renew certificate",
+    description="Renew an existing certificate with a new expiration date. "
+    "Creates a new certificate instance with updated validity period.",
+    request=CertificateRenewSerializer,
+    responses={200: CertificateSerializer},
+    tags=["certificates"],
+)
 class CertificateRenewView(UpdateAPIView):
     model = Certificate
     serializer_class = CertificateRenewSerializer
@@ -135,6 +206,14 @@ class CertificateRenewView(UpdateAPIView):
             raise ValidationError(e.message)
 
 
+@extend_schema(
+    summary="Get certificate information",
+    description="Retrieve detailed X.509 certificate information in human-readable text format.",
+    responses={
+        200: inline_serializer(name="CertificateInfo", fields={"text": serializers.CharField()})
+    },
+    tags=["certificates"],
+)
 class CertificateInfoView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -218,6 +297,26 @@ class FileView(APIView):
         return cert.crlstore
 
 
+@extend_schema(
+    summary="Download certificate files",
+    description="Download certificate and key files. Returns a ZIP archive containing:\n"
+    "- Certificate file (.pem)\n"
+    "- Private key (.key)\n"
+    "- Certificate chain (.pem)\n"
+    "- Root CA certificate\n"
+    "- PKCS#12 bundle (.p12) if applicable\n\n"
+    "For ROOT certificates: returns single PEM file.\n"
+    "For INTERMEDIATE: returns chain with parent.\n"
+    "For end-entity certs: returns complete ZIP bundle.",
+    responses={
+        200: OpenApiResponse(
+            description="Certificate files",
+            response=OpenApiTypes.BINARY,
+        ),
+        404: OpenApiResponse(description="Certificate not found"),
+    },
+    tags=["certificates"],
+)
 class CertificateFilesView(FileView):
     @classmethod
     def _get_cert_chain(cls, cert):
@@ -323,6 +422,37 @@ class CertificateFilesView(FileView):
         return self._make_file_response(content, filename)
 
 
+@extend_schema_view(
+    get=extend_schema(
+        summary="Download CRL file",
+        description="Download the Certificate Revocation List (CRL) for ROOT or INTERMEDIATE certificates. "
+        "Only available if CRL distribution is enabled on the certificate.",
+        responses={
+            200: OpenApiResponse(
+                description="CRL file",
+                response=OpenApiTypes.BINARY,
+            ),
+            404: OpenApiResponse(description="CRL not available"),
+        },
+        tags=["certificates", "crl"],
+    ),
+    put=extend_schema(
+        summary="Regenerate CRL",
+        description="Manually trigger CRL regeneration for a certificate. "
+        "Requires the certificate's passphrase for verification.",
+        request=CrlRenewSerializer,
+        responses={204: None},
+        tags=["certificates", "crl"],
+    ),
+    patch=extend_schema(
+        summary="Regenerate CRL",
+        description="Manually trigger CRL regeneration for a certificate. "
+        "Requires the certificate's passphrase for verification.",
+        request=CrlRenewSerializer,
+        responses={204: None},
+        tags=["certificates", "crl"],
+    ),
+)
 class CertificateCRLFilesView(FileView, UpdateAPIView):
     authentication_classes = [AppTokenAuthentication] + api_settings.DEFAULT_AUTHENTICATION_CLASSES
     serializer_class = CrlRenewSerializer
