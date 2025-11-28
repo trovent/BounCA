@@ -29,6 +29,8 @@ BounCA lets you  secure your web applications and OpenVPN connections without pa
 and secure access to your private cloud services with your own HTTPS scheme.
 Setting up a provisioning service for your Internet of Things devices was never so easy.
 
+**Development**: See [DEVELOPMENT.md](DEVELOPMENT.md) for local development setup with hot reload.
+
 [![BounCA](https://www.bounca.org/_images/ssl_dashboard_bounca.png)](https://www.bounca.org)
 
 ### Your Own Certificate Authority
@@ -66,12 +68,12 @@ Advantages:
 
 BounCA is a Python Django based webapplication, with a Vuetify frontend, and
 can be hosted on every platform capable of running python3 applications.
-This tutorial describes how to deploy BounCA on a Debian 11 server.
+This tutorial describes how to deploy BounCA on a Debian 13 server.
 Some commands need the `root` permission level, prefix them with `sudo` if necessary.
 
 ### Server prerequisites
 
-On a fresh Debian 11 machine, first update your repositories:
+On a fresh Debian 13 machine, first update your repositories:
 `sudo apt update`
 
 install the following packages via apt:
@@ -81,11 +83,8 @@ install the following packages via apt:
   - python3
   - python3-dev
   - python3-setuptools
-  - python-setuptools
-  - python-is-python3
   - uwsgi
   - uwsgi-plugin-python3
-  - virtualenv
   - python3-virtualenv
   - python3-pip
   - postgresql
@@ -98,11 +97,8 @@ sudo apt install \
     python3 \
     python3-dev \
     python3-setuptools \
-    python-setuptools \
-    python-is-python3 \
     uwsgi \
     uwsgi-plugin-python3 \
-    virtualenv \
     python3-virtualenv \
     python3-pip \
     postgresql \
