@@ -9,4 +9,7 @@ module.exports = {
       title: 'BounCA PKI',
     },
   },
+  devServer: {
+    disableHostCheck: true,  // Allow any hostname in development
+  },
 };
