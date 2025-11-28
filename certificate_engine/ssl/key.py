@@ -140,10 +140,12 @@ class Key(object):
             )
             return True
         except ValueError as e:
-            if "Incorrect password" in str(e):
+            # Handle both old and new cryptography library error formats
+            error_str = str(e).lower()
+            if any(keyword in error_str for keyword in ["bad decrypt", "incorrect password", "could not deserialize"]):
                 return False
             raise e
         except TypeError as e:
-            if str(e) == "Password was not given but private key is encrypted":
+            if "password" in str(e).lower() and "encrypted" in str(e).lower():
                 return False
             raise e
