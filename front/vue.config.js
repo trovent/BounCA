@@ -10,6 +10,6 @@ module.exports = {
     },
   },
   devServer: {
-    disableHostCheck: true,  // Allow any hostname in development
+    allowedHosts: 'all',  // Allow any hostname in development (webpack 5)
   },
 };

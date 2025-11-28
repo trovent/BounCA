@@ -62,9 +62,9 @@
               class="ma-1"
               color="blue darken-2"
               plain
-              v-html="item.name"
               @click="selectCertificate(item)"
             >
+              {{ item.name }}
             </v-btn>
            </template>
           <template v-slot:[`item.actions`]="{ item }">
