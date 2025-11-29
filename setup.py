@@ -56,7 +56,7 @@ cmdclass = {
 
 setup(
     name="bounca",
-    version="0.4.8",
+    version="0.5.0",
     cmdclass=cmdclass,
     entry_points={"console_scripts": ["djadmin = manage:main"]},
     scripts=["manage.py"],

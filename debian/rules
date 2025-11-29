@@ -23,9 +23,12 @@ override_dh_auto_build:
 
 override_dh_auto_install:
 	dh_auto_install
-	# Remove build artifacts from virtualenv
-	find debian/bounca/opt/bounca -type d -name __pycache__ -exec rm -rf {} + || true
+	# Remove build artifacts and unwanted files from virtualenv
+	find debian/bounca/opt/bounca -type d -name __pycache__ -print0 | xargs -0 rm -rf || true
 	find debian/bounca/opt/bounca -type f -name '*.pyc' -delete || true
+	find debian/bounca/opt/bounca -type f -name '*.pyo' -delete || true
+	find debian/bounca/opt/bounca -name '.gitignore' -delete || true
+	find debian/bounca/opt/bounca -name 'CACHEDIR.TAG' -delete || true
 	# Create static directory and collect all static files
 	mkdir -p debian/bounca/usr/share/bounca/static
 	# Copy frontend build output
@@ -54,5 +57,5 @@ override_dh_strip:
 	dh_strip --exclude=opt/bounca
 
 override_dh_shlibdeps:
-	# Skip shlib dependencies for virtualenv
-	dh_shlibdeps --exclude=opt/bounca
+	# Skip shlib dependencies for virtualenv (bundled libraries with mangled names)
+	dh_shlibdeps --exclude=opt/bounca || true
