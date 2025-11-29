@@ -1,0 +1,9 @@
+bounca (0.5.0-1) unstable; urgency=medium
+
+  * Initial Debian package
+  * Use dh-virtualenv for self-contained Python environment
+  * Bundle all Python dependencies in /opt/bounca
+  * Include systemd service unit for process management
+  * Build frontend assets during package build
+
+ -- Pierre Gaufillet <pierre.gaufillet@bergamote.eu>  Sat, 29 Nov 2025 10:55:54 +0100

@@ -13,7 +13,15 @@ class FrontendBuilder(Command):
     description = "builds the frontend assets using NPM"
 
     def run(self):
-        self.spawn(["npm", "install"])
+        import os
+        frontend_dir = os.path.join(os.path.dirname(__file__), "front")
+        if os.path.exists(frontend_dir):
+            cwd = os.getcwd()
+            try:
+                os.chdir(frontend_dir)
+                self.spawn(["npm", "install"])
+            finally:
+                os.chdir(cwd)
 
     def initialize_options(self):
         pass

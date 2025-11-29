@@ -1,0 +1,54 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    configure)
+        # Create bounca user if doesn't exist
+        if ! getent passwd bounca > /dev/null; then
+            adduser --system --group --home /var/lib/bounca \
+                    --no-create-home --disabled-password \
+                    --gecos "BounCA Certificate Authority" bounca
+        fi
+
+        # Create necessary directories
+        mkdir -p /var/lib/bounca/media
+        mkdir -p /var/log/bounca
+
+        # Set permissions
+        chown -R bounca:bounca /var/lib/bounca
+        chown -R bounca:adm /var/log/bounca
+        chmod 750 /var/log/bounca
+        chmod 755 /var/lib/bounca
+
+        # Add bounca user to www-data group for nginx socket access
+        if getent group www-data > /dev/null; then
+            usermod -a -G www-data bounca || true
+        fi
+
+        # Create services.yaml from example if it doesn't exist
+        if [ ! -f /etc/bounca/services.yaml ]; then
+            cp /etc/bounca/services.yaml.example /etc/bounca/services.yaml
+            chown bounca:bounca /etc/bounca/services.yaml
+            chmod 640 /etc/bounca/services.yaml
+            echo "Configuration file created at /etc/bounca/services.yaml"
+            echo "IMPORTANT: Edit this file to set your database credentials and secret key!"
+        fi
+
+        # Run database migrations
+        su -s /bin/sh bounca -c "cd /opt/bounca/lib/python3.13/site-packages && \
+            /opt/bounca/bin/python manage.py migrate --no-input" || true
+
+        # Remind user to enable nginx configuration
+        if [ -d /etc/nginx/sites-available ]; then
+            if [ ! -L /etc/nginx/sites-enabled/bounca ]; then
+                echo "Enable nginx configuration with:"
+                echo "  ln -s /etc/nginx/sites-available/bounca /etc/nginx/sites-enabled/"
+                echo "  systemctl reload nginx"
+            fi
+        fi
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0
