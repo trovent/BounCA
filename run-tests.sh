@@ -4,6 +4,13 @@ PYTHON_FOLDERS='api bounca certificate_engine vuetifyforms x509_pki superuser_si
 BASEDIR=`dirname "$0"`/
 cd $BASEDIR
 
+# Check if virtual environment exists
+if [ ! -f ./env/bin/activate ]; then
+    echo "Error: Virtual environment not found at ./env"
+    echo "Please run: ./setup-dev.sh"
+    exit 1
+fi
+
 . ./env/bin/activate
 
 BLUE='\033[1;34m'
