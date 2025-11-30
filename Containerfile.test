@@ -1,0 +1,43 @@
+FROM debian:trixie-slim
+
+# Install system dependencies
+RUN apt-get update && \
+    apt-get install -y \
+    postgresql \
+    postgresql-client \
+    nginx \
+    systemd \
+    systemd-sysv \
+    curl \
+    && apt-get clean
+
+# Copy the .deb package
+COPY bounca_*.deb /tmp/
+
+# Install BounCA package (without starting PostgreSQL, so migrations in postinst will be skipped)
+# postinst has || true for migrations, so it won't fail the installation
+RUN apt-get install -y /tmp/bounca_*.deb && \
+    rm /tmp/bounca_*.deb
+
+# Configure BounCA database connection
+# Fix the host (postgres → localhost) and credentials to match our test database
+RUN sed -i 's/host: postgres/host: localhost/' /etc/bounca/services.yaml && \
+    sed -i 's/password: changeit/password: bounca_dev_password/' /etc/bounca/services.yaml && \
+    sed -i "s|secret_key: '<value-django-secret-just-a-random-salt-string>'|secret_key: 'test-secret-key-change-in-production'|" /etc/bounca/services.yaml
+
+# Initialize PostgreSQL (after package install and config)
+RUN service postgresql start && \
+    su - postgres -c "createuser bounca" && \
+    su - postgres -c "createdb -O bounca bounca" && \
+    su - postgres -c "psql -c \"ALTER USER bounca WITH PASSWORD 'bounca_dev_password';\"" && \
+    service postgresql stop
+
+# Enable nginx site
+RUN ln -sf /etc/nginx/sites-available/bounca /etc/nginx/sites-enabled/bounca && \
+    rm -f /etc/nginx/sites-enabled/default
+
+# Expose ports (documentation only)
+EXPOSE 80 443
+
+# Use systemd as init
+CMD ["/sbin/init"]

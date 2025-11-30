@@ -354,3 +354,149 @@ python manage.py spectacular --file schema.yml
 # Create distribution package
 ./build-package.sh  # Creates bounca.tar.gz
 ```
+
+## Testing Debian Package
+
+BounCA provides a complete Debian package with integrated PostgreSQL, Nginx, and systemd services. Use the automated test script for rapid iteration during package development.
+
+### Building the Debian Package
+
+```bash
+# Build the .deb package
+dpkg-buildpackage -us -uc -b
+
+# Package will be created in parent directory
+# bounca_0.5.0-1_amd64.deb
+```
+
+### Automated Container Testing
+
+The `test-deployment.sh` script provides a **deterministic, repeatable test environment** that:
+- Builds a fresh container image on each run (no cached state)
+- Installs the complete BounCA stack (PostgreSQL, Nginx, systemd)
+- Configures database and creates admin user
+- Exposes the application for LAN access
+
+**Run the test:**
+
+```bash
+./test-deployment.sh
+```
+
+**What it does:**
+
+1. **Cleanup**: Removes any existing test container and image (ensures clean state)
+2. **Build**: Creates container image with your .deb package
+3. **Initialize**: Sets up PostgreSQL database and bounca user
+4. **Configure**: Copies and configures `/etc/bounca/services.yaml`
+5. **Migrate**: Runs Django database migrations
+6. **Create admin**: Creates superuser (username: `admin`, password: `admin`)
+7. **Start services**: Launches PostgreSQL, BounCA, and Nginx
+8. **Test**: Verifies HTTP access and displays access URLs
+
+**Access the test instance:**
+
+- Local: http://localhost:8080
+- LAN: http://\<your-ip\>:8080 (shown in script output)
+- Credentials: `admin` / `admin`
+
+### Rapid Iteration Workflow
+
+For quick package testing during development:
+
+```bash
+# 1. Make changes to code
+# 2. Update upstream tarball
+rm -f ../bounca_0.5.0.orig.tar.xz
+git archive --format=tar --prefix=bounca-0.5.0/ HEAD | xz > ../bounca_0.5.0.orig.tar.xz
+
+# 3. Rebuild package
+debian/rules clean
+dpkg-buildpackage -us -uc -b
+
+# 4. Test in fresh container (fully deterministic)
+./test-deployment.sh
+```
+
+**Why each run is deterministic:**
+- `podman rmi` removes the old image, forcing a complete rebuild
+- No cached layers from previous builds
+- Fresh PostgreSQL database on each run
+- Clean systemd state
+
+### Debugging
+
+**View service logs:**
+```bash
+# BounCA application logs
+podman exec bounca-test-instance journalctl -u bounca -f
+
+# Nginx access logs
+podman exec bounca-test-instance tail -f /var/log/nginx/bounca-access.log
+
+# Nginx error logs
+podman exec bounca-test-instance tail -f /var/log/nginx/bounca-error.log
+
+# PostgreSQL logs
+podman exec bounca-test-instance journalctl -u postgresql -f
+```
+
+**Interactive debugging:**
+```bash
+# Shell access
+podman exec -it bounca-test-instance bash
+
+# Check service status
+podman exec bounca-test-instance systemctl status bounca
+podman exec bounca-test-instance systemctl status nginx
+podman exec bounca-test-instance systemctl status postgresql
+
+# Restart services
+podman exec bounca-test-instance systemctl restart bounca
+
+# Check Django configuration
+podman exec bounca-test-instance cat /etc/bounca/services.yaml
+```
+
+**Cleanup:**
+```bash
+# Stop and remove test container
+podman stop bounca-test-instance
+podman rm bounca-test-instance
+
+# Also remove image
+podman rmi bounca-test
+```
+
+### LAN Access Configuration
+
+The test container maps ports for LAN access:
+- Port 8080 (HTTP) → Container port 80
+- Port 8443 (HTTPS) → Container port 443
+
+**If LAN access doesn't work, check firewall:**
+
+```bash
+# Ubuntu/Debian with ufw
+sudo ufw allow 8080/tcp
+
+# RHEL/Fedora with firewalld
+sudo firewall-cmd --add-port=8080/tcp --permanent
+sudo firewall-cmd --reload
+```
+
+### Package Quality Checks
+
+```bash
+# Check for lintian errors
+lintian bounca_0.5.0-1_amd64.deb
+
+# Inspect package contents
+dpkg-deb -c ../bounca_0.5.0-1_amd64.deb | less
+
+# Check installed files
+dpkg-deb -I ../bounca_0.5.0-1_amd64.deb
+
+# Verify control information
+dpkg-deb --info ../bounca_0.5.0-1_amd64.deb
+```

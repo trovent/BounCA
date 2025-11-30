@@ -29,6 +29,7 @@ fi
 echo -e "${YELLOW}Cleaning up existing test container...${NC}"
 podman stop "$CONTAINER_NAME" 2>/dev/null || true
 podman rm "$CONTAINER_NAME" 2>/dev/null || true
+podman rmi "$IMAGE_NAME" 2>/dev/null || true
 
 # Build container image
 echo -e "${YELLOW}Building test container image...${NC}"
@@ -60,12 +61,12 @@ sleep 2
 
 # Run database migrations
 echo -e "${YELLOW}Running database migrations...${NC}"
-podman exec "$CONTAINER_NAME" su - bounca -c \
+podman exec "$CONTAINER_NAME" su -s /bin/sh bounca -c \
     "/opt/bounca/bin/manage.py migrate"
 
 # Create superuser (non-interactive)
 echo -e "${YELLOW}Creating admin user (admin/admin)...${NC}"
-podman exec "$CONTAINER_NAME" su - bounca -c \
+podman exec "$CONTAINER_NAME" su -s /bin/sh bounca -c \
     "DJANGO_SUPERUSER_PASSWORD=admin \
      /opt/bounca/bin/manage.py createsuperuser \
      --noinput --username admin --email admin@example.com" || true
