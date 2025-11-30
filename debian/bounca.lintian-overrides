@@ -1,0 +1,27 @@
+# dh-virtualenv packages are self-contained in /opt by design
+# This is the recommended and standard location for dh-virtualenv packages
+# See: https://dh-virtualenv.readthedocs.io/
+bounca: dir-or-file-in-opt
+
+# Virtualenv bundles Python wheels with compiled extensions that include their
+# own copies of system libraries with mangled names (e.g., psycopg2-binary).
+# These bundled libraries are internal to the virtualenv and dpkg-shlibdeps
+# cannot resolve them, resulting in false positives for missing libc dependencies.
+# The actual libc dependency is satisfied by the base system.
+bounca: missing-dependency-on-libc
+
+# Virtualenv binaries and shared objects are intentionally not stripped to
+# preserve debugging symbols. This is standard practice for dh-virtualenv
+# packages to facilitate debugging in production environments.
+bounca: unstripped-binary-or-object
+
+# PyYAML's C extension (libyaml binding) is bundled within the Python package
+# by design. This is the standard distribution method for PyYAML and provides
+# better performance than pure Python YAML parsing.
+bounca: embedded-library libyaml
+
+# Django-allauth includes the Facebook JavaScript SDK for optional social
+# authentication features. This is not a privacy breach - it's an optional
+# feature that site administrators can choose to enable or disable.
+# The SDK is only loaded if Facebook authentication is explicitly configured.
+bounca: privacy-breach-facebook
