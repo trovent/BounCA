@@ -17,30 +17,15 @@ override_dh_virtualenv_auto_install:
 		--extras-dir=/usr/share/bounca/vendor
 
 override_dh_auto_build:
-	# Build frontend assets
-	cd front && npm ci --production && npm run build
+	# Build frontend assets (need devDependencies for vue-cli-service)
+	cd front && npm ci && npm run build
 	dh_auto_build
-
-override_dh_auto_install:
-	dh_auto_install
-	# Remove build artifacts and unwanted files from virtualenv
-	find debian/bounca/opt/bounca -type d -name __pycache__ -print0 | xargs -0 rm -rf || true
-	find debian/bounca/opt/bounca -type f -name '*.pyc' -delete || true
-	find debian/bounca/opt/bounca -type f -name '*.pyo' -delete || true
-	find debian/bounca/opt/bounca -name '.gitignore' -delete || true
-	find debian/bounca/opt/bounca -name 'CACHEDIR.TAG' -delete || true
-	# Create static directory and collect all static files
-	mkdir -p debian/bounca/usr/share/bounca/static
-	# Copy frontend build output
-	cp -r front/dist/* debian/bounca/usr/share/bounca/static/ || true
-	# Collect Django static files (admin, DRF, etc.) directly into package
-	DJANGO_SETTINGS_MODULE=bounca.settings \
-	STATIC_ROOT=$(CURDIR)/debian/bounca/usr/share/bounca/static \
-	SECRET_KEY=build-time-only-key \
-	debian/bounca/opt/bounca/bin/python manage.py collectstatic --no-input --clear
 
 override_dh_install:
 	dh_install
+	# Create static directory and copy frontend build output (before virtualenv exists)
+	mkdir -p debian/bounca/usr/share/bounca/static
+	cp -r front/dist/* debian/bounca/usr/share/bounca/static/ || true
 	# Install nginx config file with correct name
 	mkdir -p debian/bounca/etc/nginx/sites-available
 	install -m 644 debian/bounca-nginx.conf debian/bounca/etc/nginx/sites-available/bounca
@@ -53,6 +38,17 @@ override_dh_auto_clean:
 	dh_auto_clean
 
 override_dh_strip:
+	# Remove build artifacts and unwanted files from virtualenv (runs after dh_virtualenv)
+	find debian/bounca/opt/bounca -type d -name __pycache__ -print0 | xargs -0 rm -rf || true
+	find debian/bounca/opt/bounca -type f -name '*.pyc' -delete || true
+	find debian/bounca/opt/bounca -type f -name '*.pyo' -delete || true
+	find debian/bounca/opt/bounca -name '.gitignore' -delete || true
+	find debian/bounca/opt/bounca -name 'CACHEDIR.TAG' -delete || true
+	# Collect Django static files (admin, DRF, etc.) into package
+	DJANGO_SETTINGS_MODULE=bounca.settings \
+	STATIC_ROOT=$(CURDIR)/debian/bounca/usr/share/bounca/static \
+	SECRET_KEY=build-time-only-key \
+	debian/bounca/opt/bounca/bin/python manage.py collectstatic --no-input
 	# Don't strip virtualenv binaries
 	dh_strip --exclude=opt/bounca
 
