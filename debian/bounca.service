@@ -22,6 +22,7 @@ ExecStart=/usr/bin/uwsgi \
     --threads 2 \
     --socket /run/bounca/bounca.sock \
     --chmod-socket=660 \
+    --chown-socket=bounca:www-data \
     --stats /run/bounca/stats.sock \
     --max-requests 5000 \
     --vacuum \
