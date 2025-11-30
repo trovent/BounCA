@@ -35,8 +35,7 @@ case "$1" in
         fi
 
         # Run database migrations
-        su -s /bin/sh bounca -c "cd /opt/bounca/lib/python3.13/site-packages && \
-            /opt/bounca/bin/python manage.py migrate --no-input" || true
+        su -s /bin/sh bounca -c "/opt/bounca/bin/manage.py migrate --no-input" || true
 
         # Remind user to enable nginx configuration
         if [ -d /etc/nginx/sites-available ]; then
