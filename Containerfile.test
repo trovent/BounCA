@@ -1,5 +1,8 @@
 FROM debian:trixie-slim
 
+# Prevent debconf warnings during package installation
+ENV DEBIAN_FRONTEND=noninteractive
+
 # Install system dependencies
 RUN apt-get update && \
     apt-get install -y \
@@ -23,13 +26,16 @@ RUN apt-get install -y /tmp/bounca_*.deb && \
 # Fix the host (postgres → localhost) and credentials to match our test database
 RUN sed -i 's/host: postgres/host: localhost/' /etc/bounca/services.yaml && \
     sed -i 's/password: changeit/password: bounca_dev_password/' /etc/bounca/services.yaml && \
-    sed -i "s|secret_key: '<value-django-secret-just-a-random-salt-string>'|secret_key: 'test-secret-key-change-in-production'|" /etc/bounca/services.yaml
+    sed -i "s|secret_key: '<value-django-secret-just-a-random-salt-string>'|secret_key: 'test-secret-key-change-in-production'|" /etc/bounca/services.yaml && \
+    sed -i '/- 127.0.0.1/a\    - "*"' /etc/bounca/services.yaml
 
 # Initialize PostgreSQL (after package install and config)
 RUN service postgresql start && \
     su - postgres -c "createuser bounca" && \
     su - postgres -c "createdb -O bounca bounca" && \
     su - postgres -c "psql -c \"ALTER USER bounca WITH PASSWORD 'bounca_dev_password';\"" && \
+    su - postgres -c "psql -d bounca -c 'GRANT ALL ON SCHEMA public TO bounca;'" && \
+    su - postgres -c "psql -d bounca -c 'GRANT CREATE ON SCHEMA public TO bounca;'" && \
     service postgresql stop
 
 # Enable nginx site

@@ -16,16 +16,11 @@ override_dh_virtualenv_auto_install:
 		--upgrade-pip \
 		--extras-dir=/usr/share/bounca/vendor
 
-override_dh_auto_build:
-	# Build frontend assets (need devDependencies for vue-cli-service)
-	cd front && npm ci && npm run build
-	dh_auto_build
-
 override_dh_install:
+	# Build frontend assets first (need devDependencies for vue-cli-service)
+	cd front && npm install && npm run build
+	# Then run normal dh_install
 	dh_install
-	# Create static directory and copy frontend build output (before virtualenv exists)
-	mkdir -p debian/bounca/usr/share/bounca/static
-	cp -r front/dist/* debian/bounca/usr/share/bounca/static/ || true
 	# Install nginx config file with correct name
 	mkdir -p debian/bounca/etc/nginx/sites-available
 	install -m 644 debian/bounca-nginx.conf debian/bounca/etc/nginx/sites-available/bounca
@@ -45,9 +40,13 @@ override_dh_strip:
 	find debian/bounca/opt/bounca -name '.gitignore' -delete || true
 	find debian/bounca/opt/bounca -name 'CACHEDIR.TAG' -delete || true
 	# Collect Django static files (admin, DRF, etc.) into package
-	DJANGO_SETTINGS_MODULE=bounca.settings \
+	# First copy frontend build output
+	mkdir -p debian/bounca/usr/share/bounca/static
+	cp -r front/dist/* debian/bounca/usr/share/bounca/static/
+	# Then collect Django static files (admin, DRF, etc.) using standalone build settings
+	PYTHONPATH=$(CURDIR)/debian \
+	DJANGO_SETTINGS_MODULE=settings_build \
 	STATIC_ROOT=$(CURDIR)/debian/bounca/usr/share/bounca/static \
-	SECRET_KEY=build-time-only-key \
 	debian/bounca/opt/bounca/bin/python manage.py collectstatic --no-input
 	# Don't strip virtualenv binaries
 	dh_strip --exclude=opt/bounca

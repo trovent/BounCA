@@ -35,13 +35,25 @@ case "$1" in
         fi
 
         # Run database migrations
-        su -s /bin/sh bounca -c "/opt/bounca/bin/manage.py migrate --no-input" || true
+        echo "Attempting database migrations..."
+        if su -s /bin/sh bounca -c "/opt/bounca/bin/manage.py migrate --no-input" >> /var/log/bounca/install.log 2>&1; then
+            echo "Database migrations completed successfully."
+        else
+            echo ""
+            echo "WARNING: Database migrations could not be completed."
+            echo "This is normal if the database is not yet configured."
+            echo ""
+            echo "See /usr/share/doc/bounca/README.Debian for setup instructions."
+            echo "Installation logs: /var/log/bounca/install.log"
+            echo ""
+        fi
 
         # Remind user to enable nginx configuration
         if [ -d /etc/nginx/sites-available ]; then
             if [ ! -L /etc/nginx/sites-enabled/bounca ]; then
                 echo "Enable nginx configuration with:"
                 echo "  ln -s /etc/nginx/sites-available/bounca /etc/nginx/sites-enabled/"
+                echo "  rm /etc/nginx/sites-enabled/default  # if it conflicts"
                 echo "  systemctl reload nginx"
             fi
         fi

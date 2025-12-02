@@ -15,6 +15,10 @@ Quick Start
    CREATE DATABASE bounca;
    CREATE USER bounca WITH PASSWORD 'your_password';
    GRANT ALL PRIVILEGES ON DATABASE bounca TO bounca;
+   -- PostgreSQL 15+ requires explicit schema permissions
+   \c bounca
+   GRANT ALL ON SCHEMA public TO bounca;
+   GRANT CREATE ON SCHEMA public TO bounca;
    \q
 
 3. Configure BounCA:
@@ -24,15 +28,24 @@ Quick Start
    - Allowed hosts (django.hosts)
    - Mail configuration (mail section)
 
-4. Enable and start BounCA service:
+4. Run database migrations (if not done during installation):
+   sudo -u bounca /opt/bounca/bin/manage.py migrate
+
+5. Create an admin user:
+   sudo -u bounca /opt/bounca/bin/manage.py createsuperuser
+   # You will be prompted for username, email, and password
+
+6. Enable and start BounCA service:
    systemctl enable bounca
    systemctl start bounca
 
-5. Enable nginx configuration:
+7. Enable nginx configuration:
    ln -s /etc/nginx/sites-available/bounca /etc/nginx/sites-enabled/
+   # Remove default site if it conflicts (showing nginx default page):
+   rm /etc/nginx/sites-enabled/default
    systemctl reload nginx
 
-6. Access BounCA:
+8. Access BounCA:
    HTTP: http://your-server/
    HTTPS: Uncomment SSL directives in /etc/nginx/sites-available/bounca
 
@@ -61,8 +74,7 @@ Test uwsgi socket:
   ls -la /run/bounca/bounca.sock
 
 Django management commands:
-  cd /opt/bounca/lib/python3.13/site-packages
-  /opt/bounca/bin/python manage.py <command>
+  /opt/bounca/bin/manage.py <command>
 
 For more information, visit: https://www.bounca.org/
 
