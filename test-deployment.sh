@@ -15,7 +15,18 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m' # No Color
 
+# Detect container runtime (Docker or Podman)
+if command -v docker &> /dev/null; then
+    CONTAINER_CMD="docker"
+elif command -v podman &> /dev/null; then
+    CONTAINER_CMD="podman"
+else
+    echo -e "${RED}Error: Neither docker nor podman found. Please install Docker or Podman.${NC}"
+    exit 1
+fi
+
 echo -e "${GREEN}=== BounCA Full Deployment Test ===${NC}"
+echo -e "${YELLOW}Using container runtime: ${CONTAINER_CMD}${NC}"
 echo ""
 
 # Check if package exists
@@ -27,19 +38,19 @@ fi
 
 # Stop and remove existing container
 echo -e "${YELLOW}Cleaning up existing test container...${NC}"
-podman stop "$CONTAINER_NAME" 2>/dev/null || true
-podman rm "$CONTAINER_NAME" 2>/dev/null || true
-podman rmi "$IMAGE_NAME" 2>/dev/null || true
+$CONTAINER_CMD stop "$CONTAINER_NAME" 2>/dev/null || true
+$CONTAINER_CMD rm "$CONTAINER_NAME" 2>/dev/null || true
+$CONTAINER_CMD rmi "$IMAGE_NAME" 2>/dev/null || true
 
 # Build container image
 echo -e "${YELLOW}Building test container image...${NC}"
 cp "$PACKAGE_PATH" .
-podman build -f Containerfile.test -t "$IMAGE_NAME" .
+$CONTAINER_CMD build -f Containerfile.test -t "$IMAGE_NAME" .
 rm -f "$PACKAGE_NAME"
 
 # Run container with systemd
 echo -e "${YELLOW}Starting container with systemd...${NC}"
-podman run -d \
+$CONTAINER_CMD run -d \
     --name "$CONTAINER_NAME" \
     --privileged \
     -p 8080:80 \
@@ -56,41 +67,41 @@ sleep 5
 
 # Start PostgreSQL
 echo -e "${YELLOW}Starting PostgreSQL...${NC}"
-podman exec "$CONTAINER_NAME" systemctl start postgresql
+$CONTAINER_CMD exec "$CONTAINER_NAME" systemctl start postgresql
 sleep 2
 
 # Run database migrations
 echo -e "${YELLOW}Running database migrations...${NC}"
-podman exec "$CONTAINER_NAME" su -s /bin/sh bounca -c \
+$CONTAINER_CMD exec "$CONTAINER_NAME" su -s /bin/sh bounca -c \
     "/opt/bounca/bin/manage.py migrate"
 
 # Create superuser (non-interactive)
 echo -e "${YELLOW}Creating admin user (admin/admin)...${NC}"
-podman exec "$CONTAINER_NAME" su -s /bin/sh bounca -c \
+$CONTAINER_CMD exec "$CONTAINER_NAME" su -s /bin/sh bounca -c \
     "DJANGO_SUPERUSER_PASSWORD=admin \
      /opt/bounca/bin/manage.py createsuperuser \
      --noinput --username admin --email admin@example.com" || true
 
 # Start BounCA service
 echo -e "${YELLOW}Starting BounCA service...${NC}"
-podman exec "$CONTAINER_NAME" systemctl start bounca
+$CONTAINER_CMD exec "$CONTAINER_NAME" systemctl start bounca
 sleep 2
 
 # Start Nginx
 echo -e "${YELLOW}Starting Nginx...${NC}"
-podman exec "$CONTAINER_NAME" systemctl start nginx
+$CONTAINER_CMD exec "$CONTAINER_NAME" systemctl start nginx
 
 # Check services status
 echo ""
 echo -e "${GREEN}=== Services Status ===${NC}"
-podman exec "$CONTAINER_NAME" systemctl status postgresql --no-pager -l || true
+$CONTAINER_CMD exec "$CONTAINER_NAME" systemctl status postgresql --no-pager -l || true
 echo ""
-podman exec "$CONTAINER_NAME" systemctl status bounca --no-pager -l || true
+$CONTAINER_CMD exec "$CONTAINER_NAME" systemctl status bounca --no-pager -l || true
 echo ""
-podman exec "$CONTAINER_NAME" systemctl status nginx --no-pager -l || true
+$CONTAINER_CMD exec "$CONTAINER_NAME" systemctl status nginx --no-pager -l || true
 
 # Get container IP
-CONTAINER_IP=$(podman inspect -f '{{.NetworkSettings.IPAddress}}' "$CONTAINER_NAME" 2>/dev/null || echo "127.0.0.1")
+CONTAINER_IP=$($CONTAINER_CMD inspect -f '{{.NetworkSettings.IPAddress}}' "$CONTAINER_NAME" 2>/dev/null || echo "127.0.0.1")
 HOST_IP=$(ip route get 1.1.1.1 | grep -oP 'src \K\S+' 2>/dev/null || echo "127.0.0.1")
 
 echo ""
@@ -111,18 +122,18 @@ echo "  sudo ufw allow 8080/tcp    # Ubuntu/Debian with ufw"
 echo "  sudo firewall-cmd --add-port=8080/tcp --permanent  # RHEL/Fedora"
 echo ""
 echo -e "${YELLOW}Quick test commands:${NC}"
-echo "  curl http://localhost:8080                         # Test HTTP access"
-echo "  podman exec -it $CONTAINER_NAME bash              # Interactive shell"
-echo "  podman exec $CONTAINER_NAME systemctl restart bounca  # Restart service"
-echo "  podman logs $CONTAINER_NAME                        # View container logs"
+echo "  curl http://localhost:8080                            # Test HTTP access"
+echo "  $CONTAINER_CMD exec -it $CONTAINER_NAME bash         # Interactive shell"
+echo "  $CONTAINER_CMD exec $CONTAINER_NAME systemctl restart bounca  # Restart service"
+echo "  $CONTAINER_CMD logs $CONTAINER_NAME                   # View container logs"
 echo ""
 echo -e "${YELLOW}Service logs:${NC}"
-echo "  podman exec $CONTAINER_NAME journalctl -u bounca -f  # Follow BounCA logs"
-echo "  podman exec $CONTAINER_NAME tail -f /var/log/nginx/bounca-access.log"
-echo "  podman exec $CONTAINER_NAME tail -f /var/log/nginx/bounca-error.log"
+echo "  $CONTAINER_CMD exec $CONTAINER_NAME journalctl -u bounca -f  # Follow BounCA logs"
+echo "  $CONTAINER_CMD exec $CONTAINER_NAME tail -f /var/log/nginx/bounca-access.log"
+echo "  $CONTAINER_CMD exec $CONTAINER_NAME tail -f /var/log/nginx/bounca-error.log"
 echo ""
 echo -e "${YELLOW}Cleanup:${NC}"
-echo "  podman stop $CONTAINER_NAME && podman rm $CONTAINER_NAME"
+echo "  $CONTAINER_CMD stop $CONTAINER_NAME && $CONTAINER_CMD rm $CONTAINER_NAME"
 echo ""
 
 # Test HTTP access
@@ -132,7 +143,7 @@ if curl -s -o /dev/null -w "%{http_code}" http://localhost:8080 | grep -q "^[23]
     echo -e "${GREEN}✓ HTTP server is responding${NC}"
 else
     echo -e "${RED}✗ HTTP server is not responding${NC}"
-    echo "Check logs with: podman exec $CONTAINER_NAME journalctl -u bounca -n 50"
+    echo "Check logs with: $CONTAINER_CMD exec $CONTAINER_NAME journalctl -u bounca -n 50"
 fi
 
 echo ""

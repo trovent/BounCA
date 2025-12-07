@@ -193,20 +193,30 @@ docker compose -f docker-compose.dev.yml restart nginx
 - Consider firewall rules: `sudo ufw allow from 192.168.1.0/24 to any port 8080`
 - Database password 'changeit' is for development only - never use in production
 
-## Podman Support
+## Docker and Podman Support
 
-The dev environment works with both Docker and Podman:
+BounCA development and testing scripts work seamlessly with both Docker and Podman:
 
+**Development environment:**
 ```bash
-# Use podman-compose instead of docker compose
+# Use docker compose or podman-compose
+docker compose -f docker-compose.dev.yml up -d
+# OR
 podman-compose -f docker-compose.dev.yml up -d
 
-# Or with podman directly
+# Or create aliases for convenience
 alias docker=podman
 alias docker-compose='podman-compose'
 ```
 
+**Package testing:**
+```bash
+# test-deployment.sh automatically detects Docker or Podman
+./test-deployment.sh
+```
+
 **Compatibility notes**:
+- All scripts (`setup-dev.sh`, `test-deployment.sh`) auto-detect available runtime
 - Images use fully qualified names (`docker.io/library/...`) - works with both
 - Configuration uses neutral hostname `dev-host` mapped to `host-gateway`
 - No Docker-specific or Podman-specific features required
@@ -372,6 +382,7 @@ dpkg-buildpackage -us -uc -b
 ### Automated Container Testing
 
 The `test-deployment.sh` script provides a **deterministic, repeatable test environment** that:
+- Automatically detects and uses Docker or Podman
 - Builds a fresh container image on each run (no cached state)
 - Installs the complete BounCA stack (PostgreSQL, Nginx, systemd)
 - Configures database and creates admin user
@@ -383,16 +394,19 @@ The `test-deployment.sh` script provides a **deterministic, repeatable test envi
 ./test-deployment.sh
 ```
 
+The script will automatically detect whether you have Docker or Podman installed and use the appropriate command.
+
 **What it does:**
 
-1. **Cleanup**: Removes any existing test container and image (ensures clean state)
-2. **Build**: Creates container image with your .deb package
-3. **Initialize**: Sets up PostgreSQL database and bounca user
-4. **Configure**: Copies and configures `/etc/bounca/services.yaml`
-5. **Migrate**: Runs Django database migrations
-6. **Create admin**: Creates superuser (username: `admin`, password: `admin`)
-7. **Start services**: Launches PostgreSQL, BounCA, and Nginx
-8. **Test**: Verifies HTTP access and displays access URLs
+1. **Detect runtime**: Automatically detects Docker or Podman
+2. **Cleanup**: Removes any existing test container and image (ensures clean state)
+3. **Build**: Creates container image with your .deb package
+4. **Initialize**: Sets up PostgreSQL database and bounca user
+5. **Configure**: Copies and configures `/etc/bounca/services.yaml`
+6. **Migrate**: Runs Django database migrations
+7. **Create admin**: Creates superuser (username: `admin`, password: `admin`)
+8. **Start services**: Launches PostgreSQL, BounCA, and Nginx
+9. **Test**: Verifies HTTP access and displays access URLs
 
 **Access the test instance:**
 
@@ -419,54 +433,58 @@ dpkg-buildpackage -us -uc -b
 ```
 
 **Why each run is deterministic:**
-- `podman rmi` removes the old image, forcing a complete rebuild
-- No cached layers from previous builds
+- Container image removal forces a complete rebuild (no cached layers)
 - Fresh PostgreSQL database on each run
 - Clean systemd state
+- Works identically with Docker or Podman
 
 ### Debugging
+
+The test script displays helpful commands at the end. Use `docker` or `podman` depending on your setup.
 
 **View service logs:**
 ```bash
 # BounCA application logs
-podman exec bounca-test-instance journalctl -u bounca -f
+<container-cmd> exec bounca-test-instance journalctl -u bounca -f
 
 # Nginx access logs
-podman exec bounca-test-instance tail -f /var/log/nginx/bounca-access.log
+<container-cmd> exec bounca-test-instance tail -f /var/log/nginx/bounca-access.log
 
 # Nginx error logs
-podman exec bounca-test-instance tail -f /var/log/nginx/bounca-error.log
+<container-cmd> exec bounca-test-instance tail -f /var/log/nginx/bounca-error.log
 
 # PostgreSQL logs
-podman exec bounca-test-instance journalctl -u postgresql -f
+<container-cmd> exec bounca-test-instance journalctl -u postgresql -f
 ```
 
 **Interactive debugging:**
 ```bash
 # Shell access
-podman exec -it bounca-test-instance bash
+<container-cmd> exec -it bounca-test-instance bash
 
 # Check service status
-podman exec bounca-test-instance systemctl status bounca
-podman exec bounca-test-instance systemctl status nginx
-podman exec bounca-test-instance systemctl status postgresql
+<container-cmd> exec bounca-test-instance systemctl status bounca
+<container-cmd> exec bounca-test-instance systemctl status nginx
+<container-cmd> exec bounca-test-instance systemctl status postgresql
 
 # Restart services
-podman exec bounca-test-instance systemctl restart bounca
+<container-cmd> exec bounca-test-instance systemctl restart bounca
 
 # Check Django configuration
-podman exec bounca-test-instance cat /etc/bounca/services.yaml
+<container-cmd> exec bounca-test-instance cat /etc/bounca/services.yaml
 ```
 
 **Cleanup:**
 ```bash
 # Stop and remove test container
-podman stop bounca-test-instance
-podman rm bounca-test-instance
+<container-cmd> stop bounca-test-instance
+<container-cmd> rm bounca-test-instance
 
 # Also remove image
-podman rmi bounca-test
+<container-cmd> rmi bounca-test
 ```
+
+Replace `<container-cmd>` with `docker` or `podman` as appropriate.
 
 ### LAN Access Configuration
 
