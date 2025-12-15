@@ -201,16 +201,12 @@ class ServerCertificateTest(APILoginTestCase):
         }
         response = self.client.post(test_uri, data=cert, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertDictEqual(
-            response.json(), {"passphrase_issuer": ["Parent certificate passphrase is incorrect"]}
-        )
+        self.assertDictEqual(response.json(), {"passphrase_issuer": ["Parent certificate passphrase is incorrect"]})
 
         cert.pop("passphrase_issuer")
         response = self.client.post(test_uri, data=cert, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertDictEqual(
-            response.json(), {"non_field_errors": ["Parent certificate passphrase is incorrect"]}
-        )
+        self.assertDictEqual(response.json(), {"non_field_errors": ["Parent certificate passphrase is incorrect"]})
 
     def test_create_server_certificate(self):
         test_uri = f"{self.base_url}"
@@ -316,9 +312,7 @@ class ServerCertificateTest(APILoginTestCase):
             "passphrase_issuer": "wrong",
         }
         response = self.client.delete(test_uri, data=data, format="json")
-        self.assertDictEqual(
-            response.json(), {"passphrase_issuer": ["Parent certificate passphrase is incorrect"]}
-        )
+        self.assertDictEqual(response.json(), {"passphrase_issuer": ["Parent certificate passphrase is incorrect"]})
 
     def test_revoke_server_certificate(self):
         dn = DistinguishedNameFactory(

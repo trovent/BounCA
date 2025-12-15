@@ -4,11 +4,7 @@ from dj_rest_auth.registration.urls import urlpatterns as urlpatterns_registrati
 from dj_rest_auth.urls import urlpatterns as urlpatterns_rest_auth
 from django.conf.urls import include
 from django.urls import path
-from drf_spectacular.views import (
-    SpectacularAPIView,
-    SpectacularRedocView,
-    SpectacularSwaggerView,
-)
+from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
 from api.tokens.urls import urlpatterns as urlpatterns_token
 

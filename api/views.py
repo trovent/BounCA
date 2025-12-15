@@ -12,7 +12,13 @@ from django.urls import NoReverseMatch, URLResolver
 from django.utils.http import http_date
 from django_property_filter import PropertyBooleanFilter, PropertyFilterSet
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view, inline_serializer
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    OpenApiResponse,
+    extend_schema,
+    extend_schema_view,
+    inline_serializer,
+)
 from rest_framework import permissions, serializers, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListCreateAPIView, RetrieveDestroyAPIView, UpdateAPIView
@@ -76,7 +82,8 @@ class NotFoundView(APIView):
             OpenApiParameter(
                 name="type",
                 type=int,
-                description="Filter by certificate type (1=ROOT, 2=INTERMEDIATE, 3=SERVER, 4=CLIENT, 5=CODE_SIGNING, 6=OCSP)",
+                description="Filter by certificate type "
+                "(1=ROOT, 2=INTERMEDIATE, 3=SERVER, 4=CLIENT, 5=CODE_SIGNING, 6=OCSP)",
             ),
             OpenApiParameter(
                 name="parent",
@@ -209,9 +216,7 @@ class CertificateRenewView(UpdateAPIView):
 @extend_schema(
     summary="Get certificate information",
     description="Retrieve detailed X.509 certificate information in human-readable text format.",
-    responses={
-        200: inline_serializer(name="CertificateInfo", fields={"text": serializers.CharField()})
-    },
+    responses={200: inline_serializer(name="CertificateInfo", fields={"text": serializers.CharField()})},
     tags=["certificates"],
 )
 class CertificateInfoView(APIView):

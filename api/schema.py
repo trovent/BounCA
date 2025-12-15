@@ -10,7 +10,7 @@ def preprocess_schema_paths(endpoints):
     """
     fixed_endpoints = []
 
-    for (path, path_regex, method, callback) in endpoints:
+    for path, path_regex, method, callback in endpoints:
         # If path doesn't start with /api/v1/, add it
         if not path.startswith("/api/v1/"):
             fixed_path = f"/api/v1{path}"

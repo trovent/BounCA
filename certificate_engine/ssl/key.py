@@ -148,9 +148,9 @@ class Key(object):
             # Check for password-related errors specifically
             # The presence of both "bad decrypt" and either "password" or "decrypt" suggests wrong password
             is_password_error = (
-                "bad decrypt" in error_str or
-                ("could not deserialize" in error_str and "password" in error_str) or
-                "incorrect password" in error_str
+                "bad decrypt" in error_str
+                or ("could not deserialize" in error_str and "password" in error_str)
+                or "incorrect password" in error_str
             )
 
             if is_password_error:
