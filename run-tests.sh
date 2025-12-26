@@ -1,4 +1,5 @@
-#!/usr/bin/env bash -e
+#!/usr/bin/env bash
+set -e
 
 PYTHON_FOLDERS='api bounca certificate_engine vuetifyforms x509_pki superuser_signup'
 BASEDIR=`dirname "$0"`/
@@ -39,6 +40,6 @@ function task() {
 mypy .
 
 PY_MESSAGE="${INFO} Running unit tests${RESET}"
-task "coverage run --include bounca/\* --omit */env/*,*/venv/*,*/migrations/*,*/tests/* manage.py test" "$PY_MESSAGE"
+task "coverage run manage.py test" "$PY_MESSAGE"
 coverage report
 coverage xml

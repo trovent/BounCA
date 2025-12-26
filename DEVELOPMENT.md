@@ -338,6 +338,13 @@ python manage.py spectacular --file schema.yml
 
 ## Troubleshooting
 
+**UserWarning deprecation messages during setup**: When running `setup-dev.sh`, you may see warnings like:
+```
+UserWarning: app_settings.USERNAME_REQUIRED is deprecated, use: app_settings.SIGNUP_FIELDS['username']['required']
+UserWarning: app_settings.EMAIL_REQUIRED is deprecated, use: app_settings.SIGNUP_FIELDS['email']['required']
+```
+These warnings come from **dj-rest-auth 7.0.1**, not from BounCA's code. BounCA's configuration is already correct using `ACCOUNT_SIGNUP_FIELDS`. The dj-rest-auth library still uses deprecated django-allauth settings internally. These warnings are harmless and can be safely ignored. See: https://github.com/iMerica/dj-rest-auth/pull/711
+
 **CORS errors during login**: Check that `front/.env` has `VUE_APP_ROOT_API = ''` (empty string), not `http://localhost:8000`. After fixing, restart the Vue dev server.
 
 **`/` not served**: Ensure you access via nginx at http://localhost:8080, not directly via backend/frontend ports
