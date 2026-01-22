@@ -23,7 +23,6 @@ class CertificateKeyViewTest(APITestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        print(response.data["text"])
         self.assertTrue("-----BEGIN PRIVATE KEY-----" in response.data["text"])
 
     def test_get_certificate_key_not_found(self):
