@@ -1,0 +1,10 @@
+# Debhelper build artifacts
+.debhelper/
+*.debhelper
+*.substvars
+files
+debhelper-build-stamp
+
+# Built package directories
+bounca/
+tmp/

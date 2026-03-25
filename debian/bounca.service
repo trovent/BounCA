@@ -1,0 +1,47 @@
+[Unit]
+Description=BounCA Certificate Authority (uWSGI)
+Documentation=https://www.bounca.org/
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=notify
+User=bounca
+Group=bounca
+WorkingDirectory=/opt/bounca/lib/python3.13/site-packages
+Environment="DJANGO_SETTINGS_MODULE=bounca.settings"
+Environment="PATH=/opt/bounca/bin:/usr/local/bin:/usr/bin:/bin"
+RuntimeDirectory=bounca
+ExecStart=/usr/bin/uwsgi \
+    --plugin python3 \
+    --virtualenv /opt/bounca \
+    --chdir /opt/bounca/lib/python3.13/site-packages \
+    --module bounca.wsgi:application \
+    --master \
+    --processes 4 \
+    --threads 2 \
+    --socket /run/bounca/bounca.sock \
+    --chmod-socket=660 \
+    --chown-socket=bounca:www-data \
+    --stats /run/bounca/stats.sock \
+    --max-requests 5000 \
+    --vacuum \
+    --enable-threads \
+    --thunder-lock
+Restart=on-failure
+RestartSec=10s
+StandardOutput=journal
+StandardError=journal
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/bounca /var/log/bounca
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

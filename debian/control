@@ -1,0 +1,47 @@
+Source: bounca
+Section: web
+Priority: optional
+Maintainer: Pierre Gaufillet <pierre.gaufillet@bergamote.eu>
+Build-Depends: debhelper-compat (= 13),
+               dh-virtualenv (>= 1.2),
+               python3-dev,
+               python3-setuptools,
+               python3-pip,
+               python3-venv,
+               nodejs (>= 18),
+               npm
+Standards-Version: 4.6.2
+Homepage: https://www.bounca.org
+Vcs-Git: https://gitlab.com/bounca/bounca.git
+Vcs-Browser: https://gitlab.com/bounca/bounca
+Rules-Requires-Root: no
+
+Package: bounca
+Architecture: any
+Depends: ${misc:Depends},
+         python3,
+         adduser,
+         postgresql | postgresql-client,
+         nginx | apache2,
+         uwsgi,
+         uwsgi-plugin-python3
+Recommends: postgresql,
+            nginx
+Suggests: python3-psycopg2
+Description: Web-based PKI certificate authority for managing X.509 certificates
+ BounCA is a personal HTTPS Certificate Authority for managing X.509
+ certificates in a user-friendly web interface. It provides:
+  * Root and Intermediate Certificate Authority management
+  * Server and client certificate generation
+  * Certificate revocation and CRL management
+  * PKCS#12 keystore export
+  * REST API with OpenAPI 3.0 documentation (Swagger UI)
+ .
+ This package uses a Python virtualenv to provide all dependencies,
+ ensuring compatibility across different Linux distributions while
+ maintaining a self-contained installation.
+ .
+ BounCA is designed for small-office/home-office environments and
+ individual developers who need to manage their own certificate
+ infrastructure for HTTPS, code signing, client authentication,
+ and more.

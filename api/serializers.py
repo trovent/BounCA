@@ -85,7 +85,7 @@ class CertificateSerializer(serializers.ModelSerializer):
             parent = Certificate.objects.get(pk=self.initial_data.get("parent"))
             try:
                 if not parent.is_passphrase_valid(passphrase_issuer):
-                    raise serializers.ValidationError("Passphrase incorrect. Not allowed to revoke your certificate")
+                    raise serializers.ValidationError("Parent certificate passphrase is incorrect")
             except KeyStore.DoesNotExist:
                 raise serializers.ValidationError("Certificate has no cert, something went wrong during generation")
         else:
@@ -145,7 +145,7 @@ class CertificateRevokeSerializer(serializers.ModelSerializer):
                 revoke_issuer = self.instance.parent
             try:
                 if not revoke_issuer.is_passphrase_valid(passphrase_issuer):
-                    raise serializers.ValidationError("Passphrase incorrect. Not allowed to revoke your certificate")
+                    raise serializers.ValidationError("Parent certificate passphrase is incorrect")
             except KeyStore.DoesNotExist:
                 raise serializers.ValidationError("Certificate has no cert, something went wrong during generation")
             return passphrase_issuer
@@ -181,7 +181,7 @@ class CertificateRenewSerializer(serializers.ModelSerializer):
                 revoke_issuer = self.instance.parent
             try:
                 if not revoke_issuer.is_passphrase_valid(passphrase_issuer):
-                    raise serializers.ValidationError("Passphrase incorrect. Not allowed to revoke your certificate")
+                    raise serializers.ValidationError("Parent certificate passphrase is incorrect")
             except KeyStore.DoesNotExist:
                 raise serializers.ValidationError("Certificate has no cert, something went wrong during generation")
             return passphrase_issuer

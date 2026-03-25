@@ -1,0 +1,35 @@
+# Docker Compose for BounCA Development
+# Provides PostgreSQL and nginx for local development
+# Use with: docker compose -f docker-compose.dev.yml up -d
+
+services:
+  postgres:
+    image: docker.io/library/postgres:16
+    environment:
+      - POSTGRES_DB=bounca
+      - POSTGRES_USER=bounca
+      - POSTGRES_PASSWORD=changeit
+    ports:
+      - "5432:5432"
+    volumes:
+      - bounca_dev_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bounca"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: docker.io/library/nginx:1.26-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./etc/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+    extra_hosts:
+      - "dev-host:host-gateway"
+    depends_on:
+      - postgres
+
+volumes:
+  bounca_dev_db:
+    driver: local

@@ -31,6 +31,6 @@ py_files=$(find $PYTHON_FOLDERS -path '**/migrations' -prune -o -name '*.py' -pr
 PY_MESSAGE="${INFO} Check import order on python files ${DARK_GRAY}[*.py]${RESET}"
 task "isort --check-only" "$PY_MESSAGE" "$py_files"
 PY_MESSAGE="${INFO} Linting python files ${DARK_GRAY}[*.py]${RESET}"
-task flake8 "$PY_MESSAGE" .
+task flake8 "$PY_MESSAGE" "$PYTHON_FOLDERS"
 PY_MESSAGE="${INFO} Black python files ${DARK_GRAY}[*.py]${RESET}"
-task "black --check" "$PY_MESSAGE" .
+task "black --check" "$PY_MESSAGE" "$PYTHON_FOLDERS"

@@ -1,0 +1,84 @@
+Building BounCA Debian Package
+================================
+
+This package uses dh-virtualenv to create a self-contained Debian package
+with all Python dependencies bundled in a virtualenv at /opt/bounca.
+
+Prerequisites
+-------------
+
+Install build dependencies:
+  sudo apt install debhelper dh-virtualenv python3-dev python3-pip \
+                   python3-setuptools python3-venv nodejs npm
+
+Build Instructions
+------------------
+
+1. Ensure you're in the source directory:
+   cd /path/to/bounca
+
+2. Build the package:
+   dpkg-buildpackage -us -uc -b
+
+   Options:
+     -us: unsigned source
+     -uc: unsigned changes
+     -b: binary only (no source package)
+
+3. Package will be created in parent directory:
+   ls ../bounca_*.deb
+
+Installation
+------------
+
+Install the built package:
+  sudo dpkg -i ../bounca_0.5.0-1_all.deb
+  sudo apt --fix-broken install  # Install any missing dependencies
+
+Testing
+-------
+
+Lintian check (quality assurance):
+  lintian ../bounca_0.5.0-1_all.deb
+
+Package contents:
+  dpkg -c ../bounca_0.5.0-1_all.deb
+
+Installed files:
+  dpkg -L bounca
+
+Build Process Details
+---------------------
+
+The build process:
+
+1. dh-virtualenv creates virtualenv at debian/bounca/opt/bounca
+2. Installs all Python dependencies from requirements.txt
+3. Builds frontend assets (npm ci && npm run build)
+4. Collects Django static files to /usr/share/bounca/static/
+5. Packages everything into .deb
+
+Key Files:
+- debian/rules: Build instructions
+- debian/control: Package metadata and dependencies
+- requirements.txt: Python dependencies (bundled in virtualenv)
+- front/package.json: Frontend dependencies (build-time only)
+
+Clean Build
+-----------
+
+Remove build artifacts:
+  debian/rules clean
+  # or
+  dpkg-buildpackage -T clean
+
+Notes
+-----
+
+- Frontend dependencies (node_modules) are NOT included in the package
+  Only the built output (front/dist) is packaged
+- Python dependencies are bundled in /opt/bounca virtualenv
+- Static files are pre-collected during build (not at install time)
+- The package is architecture-independent (all)
+
+ -- Pierre Gaufillet <pierre.gaufillet@bergamote.eu>

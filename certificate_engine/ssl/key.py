@@ -140,10 +140,23 @@ class Key(object):
             )
             return True
         except ValueError as e:
-            if "Incorrect password" in str(e):
+            # Handle both old and new cryptography library error formats for password errors
+            # Old format: "Bad decrypt. Incorrect password?"
+            # New format (44.0.0+): Tuple with "Could not deserialize..." and OpenSSL errors including "bad decrypt"
+            error_str = str(e).lower()
+
+            # Check for password-related errors specifically
+            # The presence of both "bad decrypt" and either "password" or "decrypt" suggests wrong password
+            is_password_error = (
+                "bad decrypt" in error_str
+                or ("could not deserialize" in error_str and "password" in error_str)
+                or "incorrect password" in error_str
+            )
+
+            if is_password_error:
                 return False
             raise e
         except TypeError as e:
-            if str(e) == "Password was not given but private key is encrypted":
+            if "password" in str(e).lower() and "encrypted" in str(e).lower():
                 return False
             raise e

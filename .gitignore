@@ -24,6 +24,7 @@ pnpm-debug.log*
 out/
 .Python
 env/
+env-docs/
 build/
 develop-eggs/
 downloads/
@@ -106,3 +107,4 @@ front/dist
 .env.*.local
 
 
+.claude/

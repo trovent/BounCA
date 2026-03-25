@@ -450,10 +450,11 @@ class ModelCertificateTest(TestCase):
         )
         cert = CertificateFactory(dn=dn_ca, type=CertificateTypes.ROOT)
         cert.expires_at = arrow.get(timezone.now()).shift(years=+10).date()
-        self.assertIn(cert.days_valid, [3651, 3652])
+        # 10 years can be 3652 or 3653 days depending on leap years
+        self.assertIn(cert.days_valid, [3652, 3653])
         cert.save()
         cert.refresh_from_db()
-        self.assertIn(cert.days_valid, [3651, 3652])
+        self.assertIn(cert.days_valid, [3652, 3653])
 
     def test_set_name_to_common_name(self):
         dn_ca = DistinguishedNameFactory(

@@ -14,7 +14,7 @@ services:
 
 variables:
   CONTAINER_PYTHON_IMAGE: python:3.13
-  CONTAINER_NODE_IMAGE: node:17
+  CONTAINER_NODE_IMAGE: node:20
   POSTGRES_DB: bounca
   POSTGRES_USER: bounca
   POSTGRES_PASSWORD: changeit

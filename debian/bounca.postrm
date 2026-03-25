@@ -1,0 +1,27 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    purge)
+        # Remove user data and logs on purge
+        rm -rf /var/lib/bounca
+        rm -rf /var/log/bounca
+
+        # Remove bounca user and group
+        if getent passwd bounca > /dev/null; then
+            deluser --quiet bounca || true
+        fi
+
+        # Remove nginx configuration
+        rm -f /etc/nginx/sites-enabled/bounca
+        rm -f /etc/nginx/sites-available/bounca
+    ;;
+
+    remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+        # Don't remove data on upgrade or failed upgrade
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0

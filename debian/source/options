@@ -1,0 +1,8 @@
+# Ignore development artifacts when building source package
+extend-diff-ignore = "(^|/)(front/node_modules|env|\.mypy_cache|\.pytest_cache|__pycache__|\.coverage|\.tox|htmlcov|\.vscode|\.idea|\.claude|pki|tmp|logs|build|.*\.egg-info)($|/)"
+extend-diff-ignore = "\.pyc$"
+extend-diff-ignore = "\.pyo$"
+extend-diff-ignore = "^front/dist/"
+extend-diff-ignore = "^front/package-lock\.json$"
+extend-diff-ignore = "^package-lock\.json$"
+extend-diff-ignore = "^etc/bounca/services\.yaml$"

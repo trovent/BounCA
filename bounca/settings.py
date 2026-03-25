@@ -129,7 +129,7 @@ INSTALLED_APPS = [
     "django_filters",
     "django_property_filter",
     "django_countries",
-    "drf_yasg",
+    "drf_spectacular",
     "dj_rest_auth",
     "dj_rest_auth.registration",
     # BounCA
@@ -169,6 +169,71 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "EXCEPTION_HANDLER": "vuetifyforms.views.vue_exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# DRF Spectacular Configuration for API Documentation
+SPECTACULAR_SETTINGS = {
+    "TITLE": "BounCA PKI API",
+    "DESCRIPTION": """
+BounCA REST API for managing your Personal Key Infrastructure (PKI).
+
+Create, manage, and revoke X.509 v3 SSL certificates through this API.
+Perfect for automating certificate provisioning for IoT devices,
+internal services, and secure communications.
+
+## Authentication
+
+This API supports three authentication methods:
+- **Token Authentication**: Use `Authorization: Token <your-token>` header
+- **Session Authentication**: Browser-based authentication via cookies
+- **App Token Authentication**: Custom authentication using `X-AUTH-TOKEN` header
+
+## Features
+
+- Full certificate lifecycle management (create, renew, revoke)
+- Download certificates in various formats (PEM, P12, ZIP bundles)
+- Certificate Revocation List (CRL) generation and management
+- Certificate information retrieval
+- API token management for automation
+    """,
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    # Schema preprocessing to fix inconsistent paths
+    "PREPROCESSING_HOOKS": ["api.schema.preprocess_schema_paths"],
+    # Don't set SERVERS - let Swagger UI use absolute paths
+    # Authentication schemes
+    "APPEND_COMPONENTS": {
+        "securitySchemes": {
+            "tokenAuth": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "Authorization",
+                "description": "Token-based authentication. Format: `Token <your-token>`",
+            },
+            "appTokenAuth": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-AUTH-TOKEN",
+                "description": "Custom app token authentication for automated systems",
+            },
+            "sessionAuth": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "sessionid",
+                "description": "Session-based authentication (browser)",
+            },
+        }
+    },
+    # UI customization
+    "SWAGGER_UI_SETTINGS": {
+        "deepLinking": True,
+        "persistAuthorization": True,
+        "displayOperationId": False,
+        "filter": True,
+    },
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SORT_OPERATIONS": False,
 }
 
 REST_AUTH_SERIALIZERS = {
@@ -178,7 +243,8 @@ REST_AUTH_SERIALIZERS = {
 
 ACCOUNT_ADAPTER = "api.auth.adapter.DefaultAccountAdapterFrontendHost"
 
-ACCOUNT_EMAIL_VERIFICATION = "none"
+# django-allauth 65+ requires a string value, not None
+ACCOUNT_EMAIL_VERIFICATION = "none"  # default to 'none' (no verification)
 if "email_verification" in SERVICES["registration"] and SERVICES["registration"]["email_verification"] in [
     "mandatory",
     "optional",

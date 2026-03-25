@@ -1,6 +1,6 @@
 [tool.black]
 line-length = 120
-target-version = ['py37', 'py38']
+target-version = ['py311', 'py312', 'py313']
 exclude = '''
 (
   /(
@@ -25,7 +25,7 @@ skip = ['front', 'env', 'venv', '.venv', 'out', 'migrations', 'docs']
 
 [tool.mypy]
 python_version = "3.13"
-exclude = "(front|env|venv|.venv|out|migrations|tests|docs)"
+exclude = "(front|env|venv|.venv|out|build|migrations|tests|docs)"
 
 disallow_untyped_calls = false
 disallow_untyped_defs = false

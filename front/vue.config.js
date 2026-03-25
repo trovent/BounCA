@@ -9,4 +9,7 @@ module.exports = {
       title: 'BounCA PKI',
     },
   },
+  devServer: {
+    allowedHosts: 'all',  // Allow any hostname in development (webpack 5)
+  },
 };

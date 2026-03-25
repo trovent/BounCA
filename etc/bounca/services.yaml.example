@@ -15,10 +15,17 @@ django:
   # CHANGE: replace this value with your secret
   secret_key: '<value-django-secret-just-a-random-salt-string>'
   hosts:
-    # CHANGE: add your hosts here
-    # - my_ca.my_domain.tld
-    - localhost
-    - 127.0.0.1
+    # List all URLs that users will use to access BounCA
+    # Match the hostname/IP users type in their browser address bar
+    - localhost          # http://localhost/
+    - 127.0.0.1          # http://127.0.0.1/
+    # Add your server's domain names (wildcards supported for subdomains):
+    # - bounca.example.com
+    # - "*.example.com"
+    # Add your server's IP addresses (one per line):
+    # - 192.168.1.100
+    # - 10.0.0.50
+    # Use "*" for unrestricted access (testing only - not for production!)
 
 mail:
   host: localhost
